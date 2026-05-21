@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Definition
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 1. User Rules
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) 
+        && incoming().uid == userId
+        && incoming().email == request.auth.token.email
+        && incoming().keys().hasAll(['uid', 'email', 'createdAt'])
+        && incoming().createdAt == request.time;
+      allow update: if isOwner(userId)
+        && incoming().uid == userId
+        && incoming().email == existing().email
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'geminiApiKey', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+    }
+
+    // 2. Story Rules
+    match /stories/{storyId} {
+      function isValidStory(data) {
+        return data.id is string && data.id.size() <= 100
+          && data.userId is string && data.userId == request.auth.uid
+          && data.title is string && data.title.size() <= 200;
+      }
+
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() 
+        && isValidStory(incoming())
+        && incoming().keys().hasAll(['id', 'userId', 'title', 'pillars', 'chapters', 'createdAt'])
+        && incoming().createdAt is int; // App uses Date.now() which is int
+
+      allow update: if isSignedIn() 
+        && resource.data.userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().id == existing().id
+        && isValidStory(incoming());
+        
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}

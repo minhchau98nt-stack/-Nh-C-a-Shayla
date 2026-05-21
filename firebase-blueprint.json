@@ -1,0 +1,56 @@
+{
+  "entities": {
+    "User": {
+      "title": "Người dùng",
+      "description": "Thông tin người dùng và cài đặt cá nhân",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "geminiApiKey": { "type": "string", "description": "API Key riêng của người dùng" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Story": {
+      "title": "Truyện",
+      "description": "Dữ liệu truyện của người dùng",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "pillars": {
+          "type": "object",
+          "properties": {
+            "world": { "type": "object" },
+            "characters": { "type": "array" },
+            "relationships": { "type": "array" },
+            "system": { "type": "string" },
+            "mainPlot": { "type": "string" }
+          }
+        },
+        "chapters": { "type": "array" },
+        "style": { "type": "string" },
+        "readerFeedback": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "isAdult": { "type": "boolean" },
+        "createdAt": { "type": "integer" },
+        "updatedAt": { "type": "integer" }
+      },
+      "required": ["id", "userId", "title"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Bộ sưu tập người dùng"
+    },
+    "stories/{storyId}": {
+      "schema": "Story",
+      "description": "Bộ sưu tập truyện"
+    }
+  }
+}
